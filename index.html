@@ -217,7 +217,7 @@ $('cerrar').onclick=cerrar;$('dlg').addEventListener('cancel',e=>{e.preventDefau
 addEventListener('keydown',e=>{if(!$('dlg').open||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='ArrowLeft')mover(-1);if(e.key==='ArrowRight')mover(1)});
 let tx=0;$('vf').addEventListener('touchstart',e=>tx=e.touches[0].clientX,{passive:true});$('vf').addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>60)mover(d>0?-1:1)});
 // recuerdos de la gente (se guardan aparte y salen cuando la familia los aprueba)
-const API=window.API_RECUERDOS||'https://recuerdos-abuelo.vercel.app/api/r';
+const API=window.API_RECUERDOS||'https://recuerdos-abuelo-eosin.vercel.app/api/r';
 let gente=[],G=[];
 const cuando=x=>{const d=new Date(x.fecha);return MES[d.getMonth()]+' de '+d.getFullYear()};
 function campo(t,n,o={}){const l=el('label','',t),i=el(o.area?'textarea':'input');i.name=n;if(o.tipo)i.type=o.tipo;if(o.max)i.maxLength=o.max;i.required=!!o.pide;if(o.acepta)i.accept=o.acepta;if(o.auto)i.autocomplete=o.auto;l.append(i);return l}
