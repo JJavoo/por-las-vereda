@@ -1,9 +1,9 @@
-// Comentarios y fotos de la gente. Nada sale en la pagina hasta que se aprueba en /admin.
+// Comentarios y fotos de la gente. Salen de una vez; la familia puede borrar desde la pagina de administracion.
 import { put, get, del, list } from '@vercel/blob';
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual, createHmac, createHash } from 'node:crypto';
 
 const ORIGENES = ['https://jjavoo.github.io'];
-const MAX_PEND = 200, MAX_FOTO = 2.5e6, DIAS = 30;
+const MAX_PEND = 200, MAX_TODO = 3000, MAX_FOTO = 2.5e6, DIAS = 30;
 const P = { access: 'private' };
 const golpes = new Map();
 
@@ -48,13 +48,13 @@ export default async function handler(req, res) {
   }
   try {
     if (a === 'lista' && req.method === 'GET') {
-      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=600');
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=60');
       return res.json((await pub()).v);
     }
     if (a === 'foto' && req.method === 'GET') {
       const id = String(req.query.id); if (!ID.test(id)) return mal(404, 'No existe.');
       const f = await leer('fotos/' + id + '.jpg'); if (!f) return mal(404, 'No existe.');
-      res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400'); res.setHeader('Content-Type', 'image/jpeg');
+      res.setHeader('Cache-Control', 'public, max-age=600, s-maxage=900'); res.setHeader('Content-Type', 'image/jpeg');
       return res.send(f.datos);
     }
     if (req.method !== 'POST') return mal(405, 'No permitido.');
@@ -73,12 +73,12 @@ export default async function handler(req, res) {
         x.anio = txt(b.anio, 20);
       }
       if (frenar(req, 'e', 8, 60)) return mal(429, 'Ya envió varios mensajes. Pruebe de nuevo en una hora.');
-      const l = await list({ prefix: 'pend/', limit: MAX_PEND + 1 });
-      if (l.blobs.length > MAX_PEND) return mal(503, 'Hay muchos mensajes por revisar. Pruebe de nuevo en unos días.');
+      if (/https?:|www\./i.test(x.nombre + x.texto + (x.anio || ''))) return mal(400, 'No se pueden poner enlaces.');
+      if ((await pub()).v.length >= MAX_TODO) return mal(503, 'Por ahora no se pueden recibir más recuerdos.');
       x.id = Date.now() + '-' + randomBytes(4).toString('hex');
-      if (img) await put('pend-fotos/' + x.id + '.jpg', img, { ...P, addRandomSuffix: false, contentType: 'image/jpeg' });
-      await guardar('pend/' + x.id + '.json', x);
-      return res.json({ ok: true });
+      if (img) await put('fotos/' + x.id + '.jpg', img, { ...P, addRandomSuffix: false, contentType: 'image/jpeg' });
+      await cambiar(l => [x, ...l.filter(y => y.id !== x.id)]);
+      return res.json({ ok: true, nuevo: x });
     }
     // ---- administracion: solo desde la misma pagina /admin
     if (o && o !== 'https://' + req.headers.host) return mal(403, 'Origen no permitido.');
